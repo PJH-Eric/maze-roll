@@ -2,7 +2,7 @@
 
 2026-11-12 更新。使用內建 image_gen 分別生成兩張插畫，保留原圖；以 Sharp 等比例縮放、必要時留邊，不拉伸或裁切文字。
 
-- `../../public/og-image.png`：1200 × 630 PNG，含正式繁中標題與「遊戲小小島」品牌；供 Open Graph、Twitter 與 JSON-LD image 使用。
+- `../../public/assets/images/seo.webp`：1200 × 630 無損 WebP，含正式繁中標題與「遊戲小小島」品牌；供 Open Graph、Twitter 與 JSON-LD image 使用。
 - `../../public/assets/images/cover.webp`：1200 × 675 WebP，無文字封面；保留原路徑，供大廳卡片與 JSON-LD thumbnailUrl 使用。
 - `seo-source.png`、`cover-source.png`：生成原圖。
 
