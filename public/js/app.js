@@ -662,7 +662,7 @@ function gameScreen(p) {
     },
     onEnd(info) { roundEnd.hidden = true; showResults(info); },
   };
-  game = new Game({ canvas, mode, diff, seed, size, lightsOut, players, meId, online: online ? { net } : null, input, minimapEl: mini, hooks, snapshot });
+  game = new Game({ canvas, mode, diff, seed, size, lightsOut, players, meId, online: online ? { net } : null, input, minimapEl: mini, hooks, snapshot, intro: !online && !!meId && cfg && cfg.kind === 'level' && cfg.level === 1 });
   activeGame = game; window.__MRGAME = game;
   input.attach(arena, stick); miniOn(); layout();
   if (!meId) { stickZone.style.display = 'none'; input.enabled = false; }

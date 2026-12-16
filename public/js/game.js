@@ -25,6 +25,7 @@ export class Game {
     if (o.snapshot) this._applySnapshot(o.snapshot);
     this.scene.load(this.world, this.meId);
     this._size();
+    if (o.intro) this.scene.startIntro(2.2);
     this._loop = this._loop.bind(this);
     this.ro = new ResizeObserver(() => this._size()); this.ro.observe(o.canvas.parentElement);
     this.raf = requestAnimationFrame(this._loop);
@@ -283,6 +284,12 @@ export class Game {
         for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .45 : r; k ? g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
         g.closePath(); g.fill(); g.stroke();
       }
+    }
+    const vp = this.scene._viewPoly; // 小地圖視野框：目前畫面看得到的範圍（被迷宮邊界裁切）
+    if (vp && vp.length === 4 && this.state !== 'ended') {
+      g.save(); g.beginPath(); g.rect(ox, oy, m.w * S, m.h * S); g.clip(); g.beginPath();
+      vp.forEach(([x, z], i) => { const X = ox + x * S, Y = oy + z * S; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath();
+      g.lineJoin = 'round'; g.strokeStyle = 'rgba(42,26,16,.85)'; g.lineWidth = 3.4; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.stroke(); g.restore();
     }
     const cols = ['#d94a3d', '#3d7bd9', '#3fae5a', '#f0b323', '#9b59d0', '#f07b2b', '#e86aa6', '#dcdcdc'];
     const live = w.players.filter((p) => p.alive && !(w.run && p.fin != null));

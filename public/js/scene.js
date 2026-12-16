@@ -98,6 +98,44 @@ export class Scene3D {
     this.shake = 0;
   }
   setCam(i) { this.camMode = i; }
+  /** 開始首關入場動畫（球出發前先看全圖，再拉近）。 */
+  startIntro(dur) { if (!this.reduce) this.intro = { t: 0, delay: 0.5, dur: dur || 2, fit: null }; }
+  _ground(nx, ny) { // 螢幕 NDC 座標對應到地板（y=0）上的迷宮座標 [x, z]
+    const v = new THREE.Vector3(nx, ny, 0.5).unproject(this.camera), c = this.camera.position, dy = v.y - c.y;
+    if (dy >= -1e-4) return [c.x, c.z - 60];
+    const t = -c.y / dy; return [c.x + (v.x - c.x) * t, c.z + (v.z - c.z) * t];
+  }
+  _viewOffsets() { // 目前鏡頭四邊相對鏡頭中心的地面距離
+    if (this.camD == null || !this._ref) return null; const f = this._ref, k = this.camD / this._ref.D; // 以上一幀實際鏡頭量測，再依距離變化等比換算
+    return { l: (this._ground(-1, 0)[0] - f.x) * k, r: (this._ground(1, 0)[0] - f.x) * k, t: (this._ground(0, 1)[1] - f.z) * k, b: (this._ground(0, -1)[1] - f.z) * k };
+  }
+  /** 讀取搖桿、小地圖等覆蓋物，換算每邊至少要讓球離螢幕邊多遠（px）。 */
+  _safeInsets(W, H) {
+    const now = performance.now(); if (this._safe && now - this._safe.at < 400 && this._safe.W === W && this._safe.H === H) return this._safe;
+    const s = { l: 0.24 * W / 2, r: 0.24 * W / 2, t: 0.3 * H / 2, b: 0.24 * H / 2, at: now, W, H };
+    const host = this.canvas.parentElement, cr = this.canvas.getBoundingClientRect();
+    if (host && cr.width > 0) {
+      host.querySelectorAll(':scope > .stickZone, :scope > .miniBtn, :scope > .respawnBtn, :scope > .hudStack').forEach((el) => {
+        const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return;
+        const r = el.getBoundingClientRect(); if (r.width < 2) return;
+        const x0 = r.left - cr.left, x1 = r.right - cr.left, y0 = r.top - cr.top, y1 = r.bottom - cr.top;
+        if (el.classList.contains('hudStack')) { s.t = Math.max(s.t, y1 + 30); return; }
+        if (W / H < 1) { if ((y0 + y1) / 2 > H / 2) s.b = Math.max(s.b, H - y0 + 30); else s.t = Math.max(s.t, y1 + 30); }
+        else if ((x0 + x1) / 2 > W / 2) s.r = Math.max(s.r, W - x0 + 30); else s.l = Math.max(s.l, x1 + 30);
+      });
+    }
+    s.l = Math.min(s.l, W * 0.42); s.r = Math.min(s.r, W * 0.42); s.t = Math.min(s.t, H * 0.42); s.b = Math.min(s.b, H * 0.42);
+    return (this._safe = s);
+  }
+  /** 鏡頭中心可移動的範圍：球走到迷宮邊緣時，球在螢幕上的位置不超出各邊保留量。 */
+  _viewLimits() {
+    const m = this.maze, o = this._viewOffsets(), W = this.canvas.clientWidth || 360, H = this.canvas.clientHeight || 640; if (!m || !o) return null;
+    const s = this._safeInsets(W, H);
+    const f = this._ref, k = this.camD / f.D;
+    const rows = [-0.75, 0, 0.75], gl = Math.max(...rows.map((y) => this._ground(-1 + s.l / (W / 2), y)[0] - f.x)) * k, gr = Math.min(...rows.map((y) => this._ground(1 - s.r / (W / 2), y)[0] - f.x)) * k; // 透視：近處畫面較寬，取各列最保守者（離邊最遠）
+    const gt = (this._ground(0, 1 - s.t / (H / 2))[1] - f.z) * k, gb = (this._ground(0, -1 + s.b / (H / 2))[1] - f.z) * k;
+    return { x0: -gl, x1: m.w - gr, z0: -gt, z1: m.h - gb, pl: s.l >= s.r, pt: s.t >= s.b };
+  }
   resize(w, h) {
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.aspect = w / h;
     if (this.darkTarget) { const size = this.renderer.getDrawingBufferSize(new THREE.Vector2()); this.darkTarget.setSize(size.x, size.y); }
@@ -518,8 +556,14 @@ export class Scene3D {
     }
     // 鏡頭
     const fb = this.balls.get(followId) || this.balls.values().next().value;
+    const asp = this.aspect || 1.6, pitch = (58 * Math.PI) / 180;
+    const Dt = CAM_DIST[this.camMode] * (asp < 1 ? Math.min(1.6, 1 / Math.sqrt(asp) * 1.05) : 1);
     if (fb) {
-      const p = fb.p, tx = p.x + p.vx * 0.1, tz = p.y + p.vy * 0.1;
+      const p = fb.p;
+      let tx = p.x + p.vx * 0.1, tz = p.y + p.vy * 0.1;
+      // 靠近迷宮邊緣時，把鏡頭中心往迷宮內推：球離螢幕邊至少保留一段距離（並避開搖桿、小地圖等覆蓋物），桌面不會占掉大半畫面
+      const lim = this.camD != null && this._ref ? this._viewLimits() : null;
+      if (lim) { tx = lim.x1 < lim.x0 ? (lim.pl ? lim.x0 : lim.x1) : Math.max(lim.x0, Math.min(lim.x1, tx)); tz = lim.z1 < lim.z0 ? (lim.pt ? lim.z0 : lim.z1) : Math.max(lim.z0, Math.min(lim.z1, tz)); }
       if (this.camFollow !== fb.p.id) { if (this.camFollow != null && this.focusReady) this.glide = 1.8; this.camRate = 1.7; this.camFollow = fb.p.id; }
       // 切換視角／傳送後：鏡頭用較慢的速率滑過去，再平順回到正常跟隨
       this.glide = Math.max(0, (this.glide || 0) - dt);
@@ -527,12 +571,19 @@ export class Scene3D {
       if (!this.focusReady || quick) { this.focus.set(tx, 0, tz); this.focusReady = true; this.camRate = 9.5; this.glide = 0; }
       else { const k = 1 - Math.exp(-this.camRate * dt); this.focus.x += (tx - this.focus.x) * k; this.focus.z += (tz - this.focus.z) * k; }
     }
-    const asp = this.aspect || 1.6, pitch = (58 * Math.PI) / 180;
-    const Dt = CAM_DIST[this.camMode] * (asp < 1 ? Math.min(1.6, 1 / Math.sqrt(asp) * 1.05) : 1);
     this.camD = this.camD == null || quick ? Dt : this.camD + (Dt - this.camD) * (1 - Math.exp(-5 * dt));
-    const D = this.camD;
-    this.camera.position.set(this.focus.x, 0.2 + D * Math.sin(pitch), this.focus.z + D * Math.cos(pitch));
-    this.camera.lookAt(this.focus.x, 0.1, this.focus.z - 0.35);
+    let D = this.camD, fx = this.focus.x, fz = this.focus.z;
+    // 首關入場：先看整張迷宮，再平順拉近到跟隨視角
+    if (this.intro && this.camD != null) {
+      this.intro.t += dt; const u0 = (this.intro.t - this.intro.delay) / this.intro.dur, u = u0 <= 0 ? 0 : u0 >= 1 ? 1 : u0 * u0 * (3 - 2 * u0);
+      if (this.intro.fit == null) { const lim = this._viewOffsets(); if (lim) this.intro.fit = Math.min(60, Math.max(this.camD, this.camD * Math.max((this.maze.w + 1.2) / (lim.r - lim.l), (this.maze.h + 1.2) / (lim.b - lim.t)))); }
+      if (this.intro.fit != null) { D = this.intro.fit + (D - this.intro.fit) * u; fx = this.maze.w / 2 + (fx - this.maze.w / 2) * u; fz = this.maze.h / 2 + (fz - this.maze.h / 2) * u; }
+      if (u >= 1) this.intro = null;
+    }
+    this.camera.position.set(fx, 0.2 + D * Math.sin(pitch), fz + D * Math.cos(pitch));
+    this.camera.lookAt(fx, 0.1, fz - 0.35);
+    this.camera.updateMatrixWorld(); this._ref = { x: fx, z: fz, D };
+    this._viewPoly = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => this._ground(a, b));
     this.sun.position.set(this.focus.x + 4.5, 11, this.focus.z + 3); this.sun.target.position.set(this.focus.x, 0, this.focus.z);
     if (this.darkTarget && fb) {
       this.darkUniforms.lightCenter.value.set(fb.p.x, fb.p.y);
