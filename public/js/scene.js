@@ -136,6 +136,25 @@ export class Scene3D {
     const gt = (this._ground(0, 1 - s.t / (H / 2))[1] - f.z) * k, gb = (this._ground(0, -1 + s.b / (H / 2))[1] - f.z) * k;
     return { x0: -gl, x1: m.w - gr, z0: -gt, z1: m.h - gb, pl: s.l >= s.r, pt: s.t >= s.b };
   }
+  /** 小關卡：整張迷宮寬度（含牆高、左右留白）剛好放進畫面所需的鏡頭距離；跟著迷宮與畫面尺寸快取。
+   *  鏡頭在迷宮上下兩端都量一次取較遠者（透視時近處較寬），跟隨途中左右也不會被切掉。 */
+  _widthFitD(minD, pitch) {
+    const m = this.maze, W = this.canvas.clientWidth || 360, H = this.canvas.clientHeight || 640; if (!m) return null;
+    const key = m.w + 'x' + m.h + '@' + W + 'x' + H + ':' + minD.toFixed(3);
+    if (this._wfit && this._wfit.key === key) return this._wfit.D;
+    const cam = this.camera, sp = cam.position.clone(), sq = cam.quaternion.clone(), V = cam.position.constructor, mg = Math.max(12, W * 0.04);
+    const width = (z, D) => {
+      const x = m.w / 2; cam.position.set(x, 0.2 + D * Math.sin(pitch), z + D * Math.cos(pitch)); cam.lookAt(x, 0.1, z - 0.35); cam.updateMatrixWorld();
+      let l = 1e9, r = -1e9;
+      [0, m.h].forEach((pz) => [0, m.w].forEach((px) => [0, WALL_H].forEach((py) => { const v = new V(px, py, pz).project(cam), X = (v.x + 1) / 2 * W; l = Math.min(l, X); r = Math.max(r, X); })));
+      return r - l;
+    };
+    let lo = minD, hi = 80;
+    for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2; (Math.max(width(0, mid), width(m.h, mid)) <= W - mg * 2) ? (hi = mid) : (lo = mid); }
+    cam.position.copy(sp); cam.quaternion.copy(sq); cam.updateMatrixWorld();
+    this._wfit = { key, D: hi };
+    return hi;
+  }
   /** 首關入場的全圖鏡頭：整張迷宮（含牆高）完整落在避開搖桿、按鈕、HUD 的安全區內且四邊留白，並置中於安全區。 */
   _introFit(minD, pitch) {
     const m = this.maze, W = this.canvas.clientWidth || 360, H = this.canvas.clientHeight || 640; if (!m) return null;
@@ -579,13 +598,19 @@ export class Scene3D {
     // 鏡頭
     const fb = this.balls.get(followId) || this.balls.values().next().value;
     const asp = this.aspect || 1.6, pitch = (58 * Math.PI) / 180;
-    const Dt = CAM_DIST[this.camMode] * (asp < 1 ? Math.min(1.6, 1 / Math.sqrt(asp) * 1.05) : 1);
+    let Dt = CAM_DIST[this.camMode] * (asp < 1 ? Math.min(1.6, 1 / Math.sqrt(asp) * 1.05) : 1);
+    // 小關卡（拉遠不超過 1.6 倍就能看到整個寬度）：先依可見寬度拉遠並左右置中，只上下跟隨，開局就看得到起點與終點
+    const wfit = this.maze && asp < 1.2 ? this._widthFitD(Dt, pitch) : null, fitW = wfit != null && wfit <= Dt * 1.6;
+    if (fitW) Dt = Math.max(Dt, wfit);
     if (fb) {
       const p = fb.p;
       let tx = p.x + p.vx * 0.1, tz = p.y + p.vy * 0.1;
       // 靠近迷宮邊緣時，把鏡頭中心往迷宮內推：球離螢幕邊至少保留一段距離（並避開搖桿、小地圖等覆蓋物），桌面不會占掉大半畫面
       const lim = this.camD != null && this._ref ? this._viewLimits() : null;
-      if (lim) { tx = lim.x1 < lim.x0 ? (lim.pl ? lim.x0 : lim.x1) : Math.max(lim.x0, Math.min(lim.x1, tx)); tz = lim.z1 < lim.z0 ? (lim.pt ? lim.z0 : lim.z1) : Math.max(lim.z0, Math.min(lim.z1, tz)); }
+      if (fitW) tx = this.maze.w / 2;
+      else if (lim) tx = lim.x1 < lim.x0 ? (lim.pl ? lim.x0 : lim.x1) : Math.max(lim.x0, Math.min(lim.x1, tx));
+      // 小關卡整張都放得下時，上下也置中在安全區內，不把迷宮擠在上半部、下面留一大片桌面
+      if (lim) { tz = lim.z1 < lim.z0 ? (fitW ? (lim.z0 + lim.z1) / 2 : lim.pt ? lim.z0 : lim.z1) : Math.max(lim.z0, Math.min(lim.z1, tz)); }
       if (this.camFollow !== fb.p.id) { if (this.camFollow != null && this.focusReady) this.glide = 1.8; this.camRate = 1.7; this.camFollow = fb.p.id; }
       // 切換視角／傳送後：鏡頭用較慢的速率滑過去，再平順回到正常跟隨
       this.glide = Math.max(0, (this.glide || 0) - dt);
