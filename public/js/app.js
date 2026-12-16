@@ -449,9 +449,9 @@ function onlineScreen(p) {
       h('div', { class: 'nickRow' }, h('label', { class: 'rowLabel', text: T('暱稱') }), nameIn),
       h('div', { class: 'row2' },
         Button({ label: T('快速加入'), variant: 'primary', icon: 'flag', onClick: () => net.send({ t: 'quick', name: nm() }) }),
-        Button({ label: T('建立房間'), icon: 'plus', onClick: createRoom }),
-        Button({ label: T('重新整理'), size: 'small', onClick: () => net.send({ t: 'rooms' }) })),
-      h('h3', { text: T('公開房間') }), listEl), { class: 'onlineScroll' })))));
+        Button({ label: T('建立房間'), icon: 'plus', onClick: createRoom })),
+      h('div', { class: 'roomsHead' }, h('h3', { text: T('公開房間') }),
+        Button({ label: T('重新整理'), size: 'small', onClick: () => net.send({ t: 'rooms' }) })), listEl), { class: 'onlineScroll' })))));
   net.connect(nm()); drawStatus(); drawRooms(); drawInvite();
   if (net.state === 'online') { net.send({ t: 'rooms' }); if (invite && !peek) net.send({ t: 'peek', code: invite.code, token: invite.token }); }
   return off;

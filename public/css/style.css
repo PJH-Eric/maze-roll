@@ -180,6 +180,8 @@ h3 { font-size: 1rem; margin: 10px 0 6px; letter-spacing: .08em; }
 .notice { margin: 0; padding: 8px 12px; border-radius: 10px; background: rgba(212,71,58,.18); border: 2px solid var(--red); font-weight: 800; }
 .nickRow { display: flex; align-items: center; gap: 10px; }
 .row2 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.roomsHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.roomsHead h3 { margin: 0; }
 .roomList { display: flex; flex-direction: column; gap: 8px; }
 .roomRow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px; border: 2px solid rgba(42,26,16,.4); border-radius: 12px; background: rgba(255,255,255,.28); }
 .roomRow .ri { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; }
@@ -661,3 +663,13 @@ html:lang(en) .home-support .support-label[lang="en"] { display: inline; }
 @media (max-width: 380px) {
   .lobbyLink { padding-inline: 8px; font-size: .8rem; }
 }
+
+/* 線上大廳橫向矮螢幕：狀態、暱稱、按鈕併成較少列，讓第一間公開房間露出更多 */
+@media (max-height: 480px) and (orientation: landscape) {
+  .onlineBody { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 6px; }
+  .onlineBody > .notice, .onlineBody > .inviteBox:not(:empty), .onlineBody > .inviteCard, .onlineBody > .roomsHead, .onlineBody > .roomList { flex: 1 1 100%; }
+  .onlineBody > .nickRow { flex: 1 1 260px; }
+  .onlineBody > .row2 { flex: 0 0 auto; flex-wrap: nowrap; }
+  .onlineBody > .row2 > .btn { flex: 0 0 auto; }
+}
+.inviteBox:empty { display: none; }
