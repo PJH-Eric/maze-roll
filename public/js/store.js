@@ -2,7 +2,7 @@
 const KEY = 'maze-roll.v1';
 const DEFAULT = {
   bgm: true, sfx: true, bgmVol: 0.55, sfxVol: 0.8, vib: true, reduce: false,
-  ctrl: 'stick', cam: 1, minimap: true, shapes: false, ball: 'glass', trail: true, name: '', side: true,
+  ctrl: 'stick', stickSide: 'left', last: null, cam: 1, minimap: true, shapes: false, ball: 'glass', trail: true, name: '', side: true,
   levels: {}, best: {},
 };
 let mem = null;
@@ -20,8 +20,10 @@ export const store = {
   get: (k) => load()[k],
   all: () => load(),
   set(k, v) { load()[k] = v; save(); subs.forEach((f) => f(k, v)); },
-  reset() { const keep = { levels: load().levels, best: load().best, name: load().name }; mem = Object.assign({}, DEFAULT, keep); save(); subs.forEach((f) => f('*')); },
+  reset() { const keep = { levels: load().levels, best: load().best, name: load().name, last: load().last }; mem = Object.assign({}, DEFAULT, keep); save(); subs.forEach((f) => f('*')); },
   on(f) { subs.add(f); return () => subs.delete(f); },
+  /** 記住最後玩的闖關玩法／難度／關燈，讓回訪時一鍵接續。 */
+  setLast(v) { load().last = v; save(); },
   // 闖關：每個難度一個陣列，值為 0（未過）或 1～3 星
   // 闖關進度的鍵：競速沿用原本的難度編號，逃出模式用 'e' + 難度編號（各自獨立）
   recordKey: (key, lightsOut = false) => lightsOut ? 'dark:' + key : key,

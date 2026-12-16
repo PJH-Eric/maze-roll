@@ -121,6 +121,7 @@ function openSettings() {
     sfx: Toggle({ label: T('音效'), value: S.get('sfx'), onChange: (v) => { S.set('sfx', v); if (v) audio.star(); } }),
     sfxVol: Slider({ label: T('音效音量'), value: S.get('sfxVol'), onChange: (v, commit) => { S.set('sfxVol', v); if (commit) audio.star(); } }),
     ctrl: Chips({ label: T('操作方式'), value: S.get('ctrl'), options: [{ value: 'stick', label: T('虛擬搖桿') }, { value: 'drag', label: T('手指拖曳') }, { value: 'tilt', label: T('裝置傾斜') }], onChange: async (v) => { if (v === 'tilt') { const ok = await new Input().enableTilt(); if (!ok) { toast(T('此裝置無法使用傾斜，已改回搖桿')); S.set('ctrl', 'stick'); rows.ctrl.set('stick'); return; } } S.set('ctrl', v); } }),
+    stickSide: Chips({ label: T('搖桿位置'), value: S.get('stickSide'), options: [{ value: 'left', label: T('左手邊') }, { value: 'right', label: T('右手邊') }], onChange: (v) => S.set('stickSide', v) }),
     vib: Toggle({ label: T('震動回饋'), value: S.get('vib'), onChange: (v) => S.set('vib', v) }),
     cam: Chips({ label: T('鏡頭距離'), value: S.get('cam'), options: [{ value: 0, label: T('近') }, { value: 1, label: T('中') }, { value: 2, label: T('遠') }], onChange: (v) => S.set('cam', v) }),
     minimap: Toggle({ label: T('小地圖'), value: S.get('minimap'), onChange: (v) => S.set('minimap', v) }),
@@ -133,7 +134,7 @@ function openSettings() {
   const sect = (t, ...k) => h('section', { class: 'sect' }, h('h3', { text: t }), ...k);
   const body = h('div', { class: 'settings' },
     sect(T('聲音'), rows.bgm, rows.bgmVol, rows.sfx, rows.sfxVol),
-    sect(T('操作'), h('div', { class: 'rowStack' }, h('span', { class: 'rowLabel', text: T('操作方式') }), rows.ctrl), rows.vib, h('p', { class: 'hint' }, T('鍵盤：'), Key('W'), Key('A'), Key('S'), Key('D'), T(' 或方向鍵都能操作。'))),
+    sect(T('操作'), h('div', { class: 'rowStack' }, h('span', { class: 'rowLabel', text: T('操作方式') }), rows.ctrl), h('div', { class: 'rowStack' }, h('span', { class: 'rowLabel', text: T('搖桿位置') }), rows.stickSide), rows.vib, h('p', { class: 'hint' }, T('鍵盤：'), Key('W'), Key('A'), Key('S'), Key('D'), T(' 或方向鍵都能操作。'))),
     sect(T('畫面與輔助'), h('div', { class: 'rowStack' }, h('span', { class: 'rowLabel', text: T('鏡頭距離') }), rows.cam), h('div', { class: 'rowStack' }, h('span', { class: 'rowLabel', text: T('球種（自己的球）') }), rows.ball), rows.trail, rows.minimap, rows.shapes, rows.reduce, rows.lobbyChat));
   const g = activeGame && !activeGame.online && activeGame.state === 'play' && !activeGame.paused ? activeGame : null;
   if (g) g.pause(true);
@@ -175,14 +176,25 @@ function nightOption(value, onChange, disabled = false) {
     Toggle({ label: T('關燈挑戰'), value, onChange, disabled }),
     h('p', { class: 'note', text: T('開局前選擇，本局固定。球周圍 2.5 格有柔光，地圖仍完整顯示；電腦僅靠附近探索與本局記憶。明暗成績分開，闖關解鎖共用。') }));
 }
+/** 闖關接續點：最後玩的玩法／難度／關燈，目前最前面尚未通過的關卡。沒有闖關紀錄時回傳 null。 */
+function continueInfo() {
+  const last = store.get('last');
+  if (!last || !MR.DIFFS[last.diff]) return null;
+  const mode = last.mode === 'escape' ? 'escape' : 'race', lightsOut = last.lightsOut === true;
+  const level = store.unlockedLevel(last.diff, mode);
+  const sub = MODE_INFO[mode].name + '・' + T(MR.DIFFS[last.diff]) + (lightsOut ? '・' + T('關燈挑戰') : '');
+  return { mode, diff: last.diff, lightsOut, level, sub };
+}
 function homeScreen() {
+  const cont = continueInfo();
   $screen.append(h('section', { class: 'screen home' },
     ScrollArea(h('div', { class: 'homeIn' },
       h('div', { class: 'logo', html: LOGO }),
       h('h1', { class: 'gameTitle', text: T('迷宮滾球') }),
       h('p', { class: 'sub', text: T('3D 木質迷宮・滾動小球體驗四種玩法') }),
       h('div', { class: 'menu' },
-        menuBtn('flag', T('闖關模式'), T('競速／逃出・各 5 難度 × 100 關'), () => go('levels'), 'primary'),
+        cont ? menuBtn('flag', T('繼續第 {n} 關', { n: cont.level }), cont.sub, () => startLocal({ kind: 'level', mode: cont.mode, diff: cont.diff, level: cont.level, lightsOut: cont.lightsOut, ais: [] }), 'primary') : null,
+        menuBtn('flag', T('闖關模式'), T('競速／逃出・各 5 難度 × 100 關'), () => go('levels'), cont ? '' : 'primary'),
         menuBtn('key', T('每日挑戰'), T('競速／逃出・每天更新 10 張迷宮'), () => go('daily')),
         menuBtn('star', T('自由練習'), T('單人練習・四種玩法・保留紀錄'), () => go('setup', { kind: 'practice' })),
         menuBtn('people', T('對電腦'), T('1～7 位電腦・各自選難度'), () => go('setup', { kind: 'vsai' })),
@@ -194,13 +206,21 @@ function homeScreen() {
 function levelsScreen(p) {
   let lightsOut = p.lightsOut === true;
   const dOpen = () => true; // 五種難度皆可直接選擇，不需星星門檻
-  let lmode = p.mode === 'escape' ? 'escape' : 'race';
-  let diff = p.diff != null && dOpen(p.diff) ? p.diff : Math.max(0, MR.DIFFS.findIndex((_, i) => dOpen(i) && store.levelStars(i, lmode).filter((x) => x > 0).length < 100));
+  const resume = p.diff == null && p.mode == null ? continueInfo() : null;
+  if (resume) lightsOut = p.lightsOut === true || resume.lightsOut;
+  let lmode = resume ? resume.mode : p.mode === 'escape' ? 'escape' : 'race';
+  let diff = resume ? resume.diff : p.diff != null && dOpen(p.diff) ? p.diff : Math.max(0, MR.DIFFS.findIndex((_, i) => dOpen(i) && store.levelStars(i, lmode).filter((x) => x > 0).length < 100));
   const grid = h('div', { class: 'levelGrid' }), prog = h('p', { class: 'note' });
   const levelControls = h('div', { class: 'levelControls' });
+  const contBtn = h('button', { type: 'button', class: 'btn big primary continueBtn' }), contTx = h('span', { class: 'tx' }), contTitle = h('b'), contSub = h('small');
+  contTx.append(contTitle, contSub); contBtn.append(icon('flag'), contTx);
+  contBtn.addEventListener('click', () => startLocal({ kind: 'level', mode: lmode, diff, level: store.unlockedLevel(diff, lmode), lightsOut, ais: [] }));
   const sa = ScrollArea(h('div', {}, levelControls, h('div', { class: 'levelWrap' }, grid)), { class: 'levelScroll', label: T('關卡列表') });
   const draw = () => {
     const stars = store.levelStars(diff, lmode, lightsOut), un = store.unlockedLevel(diff, lmode), done = stars.filter((x) => x > 0).length, tot = stars.reduce((a, b) => a + b, 0);
+    const fresh = !un || (un === 1 && !stars[0]);
+    contTitle.textContent = fresh ? T('開始第 {n} 關', { n: un }) : T('繼續第 {n} 關', { n: un });
+    contSub.textContent = MODE_INFO[lmode].name + '・' + T(MR.DIFFS[diff]) + (lightsOut ? '・' + T('關燈挑戰') : '');
     grid.dataset.diff = String(diff); grid.style.setProperty('--dtheme', MR.DIFF_THEME[diff].accent);
     const nx = '';
     const progTxt = T('{wood}・已通過 {done}/100 關・共 {tot} 顆星{nx}・迷宮大小 {x5}×{x6} ～ {x7}×{x8}', { wood: T(MR.DIFF_THEME[diff].wood), done, tot, nx, x5: MR.levelSize(diff, 1, lmode), x6: MR.levelSize(diff, 1, lmode), x7: MR.levelSize(diff, 100, lmode), x8: MR.levelSize(diff, 100, lmode) });
@@ -218,7 +238,7 @@ function levelsScreen(p) {
   const modeChips = Chips({ label: T('玩法'), value: lmode, options: ['race', 'escape'].map((m) => ({ value: m, label: MODE_INFO[m].name, icon: MODE_INFO[m].icon })), onChange: (v) => { lmode = v; draw(); sa.view.scrollTop = 0; } });
   const chips = Chips({ label: T('難度'), value: diff, options: MR.DIFFS.map((d, i) => ({ value: i, label: T(d), disabled: !dOpen(i), sub: T(MR.DIFF_THEME[i].wood) })), onChange: (v) => { diff = v; draw(); sa.view.scrollTop = 0; } });
   levelControls.append(modeChips, nightOption(lightsOut, (value) => { lightsOut = value; ctx.lightsOut = value; draw(); }), chips, prog);
-  $screen.append(h('section', { class: 'screen levels' }, topbar(T('闖關模式'), () => go('home')), h('div', { class: 'body' }, panel(sa))));
+  $screen.append(h('section', { class: 'screen levels' }, topbar(T('闖關模式'), () => go('home')), h('div', { class: 'body' }, panel(contBtn, sa))));
   draw();
 }
 
@@ -311,6 +331,7 @@ function setupScreen(p) {
 
 // ---------- 單機開局 ----------
 function startLocal(cfg) {
+  if (cfg.kind === 'level') store.setLast({ mode: cfg.mode, diff: cfg.diff, lightsOut: cfg.lightsOut === true });
   const players = [{ id: 'me', name: myName(), kind: 'human' }];
   cfg.ais.forEach((lv, i) => players.push({ id: 'ai' + (i + 1), name: T('電腦{x1}・{AI_NAMES_lv_}', { x1: i + 1, AI_NAMES_lv_: T(MR.AI_NAMES[lv]) }), kind: 'ai', ai: lv }));
   let seed, size;
@@ -547,6 +568,7 @@ function gameScreen(p) {
   const chat = online ? ChatBox() : null;
   const side = h('aside', { class: 'panelSide gameSide' }, h('div', { class: 'sideTop' }, sumHead, ScrollArea(sumList, { class: 'sumScroll', label: T('排行') })), chat ? h('div', { class: 'sideChat' }, h('h3', { text: T('聊天室') }), chat) : null);
   const root = h('section', { class: 'screen gameScreen' + (online ? ' online' : '') + (online ? '' : ' local') }, side, arena);
+  root.classList.toggle('stickRight', store.get('stickSide') === 'right');
   $screen.append(root);
 
   // 版面：寬版左側欄可收合；窄版／直向改為左側抽屜
@@ -765,6 +787,7 @@ function gameScreen(p) {
   // 設定即時套用
   const offStore = store.on((k) => {
     if (k === 'ctrl' || k === '*') input.setScheme(store.get('ctrl'));
+    if (k === 'stickSide' || k === '*') root.classList.toggle('stickRight', store.get('stickSide') === 'right');
     if (k === 'cam' || k === '*') game.scene.setCam(store.get('cam'));
     if (k === 'shapes' || k === '*') game.scene.setShapes(store.get('shapes'));
     if (k === 'ball' || k === '*') game.scene.setBall(store.get('ball'));

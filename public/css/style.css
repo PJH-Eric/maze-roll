@@ -148,6 +148,8 @@ h3 { font-size: 1rem; margin: 10px 0 6px; letter-spacing: .08em; }
 /* ---- 闖關 ---- */
 .levels .panel { gap: 10px; }
 .levelScroll { flex: 1; }
+.continueBtn { flex: 0 0 auto; min-height: 56px; }
+.levels .continueBtn .ico svg { width: 1.6em; height: 1.6em; }
 .levelControls { display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
 .nightOption { padding: 6px 0; }
 .nightOption .note { margin: 4px 0 0; }
@@ -285,6 +287,10 @@ h3 { font-size: 1rem; margin: 10px 0 6px; letter-spacing: .08em; }
 }
 .stick { position: relative; width: 100%; height: 100%; border-radius: 50%; touch-action: none; background: radial-gradient(circle, rgba(42,26,16,.28) 0 40%, rgba(42,26,16,.55) 100%); border: 4px solid rgba(251,240,218,.75); box-shadow: 0 6px 12px rgba(0,0,0,.4), inset 0 0 14px rgba(0,0,0,.4); }
 .stick.active { border-color: var(--gold); }
+/* 慣用右手：搖桿移到右下，回起點鍵換到左下 */
+.gameScreen.stickRight .stickZone { left: auto; right: calc(20px + var(--sr)); }
+.gameScreen.stickRight .respawnBtn { right: auto; left: calc(18px + var(--sl)); }
+@media (max-width: 560px), (max-height: 520px) { .gameScreen.stickRight .respawnBtn { left: calc(14px + var(--sl)); } }
 .knob { position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23% 0 0 -23%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f8e0ae, #c48a52); border: 3px solid #2a1a10; box-shadow: 0 5px 0 rgba(0,0,0,.4); pointer-events: none; }
 .countdown { position: absolute; inset: 0; z-index: 14; display: flex; align-items: center; justify-content: center; pointer-events: none; font-size: min(28vmin, 170px); font-weight: 900; color: var(--maple2); text-shadow: 0 6px 0 #1a0f08, 0 10px 24px rgba(0,0,0,.6); animation: bump .8s; }
 .countdown.go { color: #ffe27a; font-size: min(18vmin, 120px); letter-spacing: .1em; }

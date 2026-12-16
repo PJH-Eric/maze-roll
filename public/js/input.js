@@ -6,11 +6,21 @@ export class Input {
     const typing = (e) => e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
     this._kd = (e) => { if (typing(e)) return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { this.keys.add(k); if (k.startsWith('arrow')) e.preventDefault(); } };
     this._ku = (e) => this.keys.delete(e.key.toLowerCase());
-    this._blur = () => this.keys.clear();
     this._ori = (e) => { if (e.gamma == null) return; this.tilt = [clamp(e.gamma / 22), clamp((e.beta - this.beta0) / 22)]; this._beta = e.beta; };
+    // 旋轉螢幕、切到背景或失去焦點時清掉所有移動輸入，避免殘留的搖桿／拖曳／鍵盤方向把球一直推著走
+    this._land = innerWidth > innerHeight;
+    this._rot = () => { const l = innerWidth > innerHeight; if (l !== this._land) { this._land = l; this.reset(); } };
+    this._hide = () => { if (document.hidden) this.reset(); };
+    this._blur = () => this.reset();
     addEventListener('keydown', this._kd); addEventListener('keyup', this._ku); addEventListener('blur', this._blur);
+    addEventListener('resize', this._rot); addEventListener('orientationchange', this._blur); document.addEventListener('visibilitychange', this._hide);
   }
-  destroy() { removeEventListener('keydown', this._kd); removeEventListener('keyup', this._ku); removeEventListener('blur', this._blur); removeEventListener('deviceorientation', this._ori); }
+  /** 放掉全部輸入：搖桿回中、拖曳與鍵盤方向歸零；之後舊手指的移動不再生效。 */
+  reset() {
+    this.keys.clear(); this.stick = [0, 0]; this.drag = [0, 0]; this._stickId = null; this._dragId = null; this._dragOrigin = null;
+    if (this.stickEl) { const k = this.stickEl.querySelector('.knob'); if (k) k.style.transform = ''; this.stickEl.classList.remove('active'); }
+  }
+  destroy() { removeEventListener('keydown', this._kd); removeEventListener('keyup', this._ku); removeEventListener('blur', this._blur); removeEventListener('resize', this._rot); removeEventListener('orientationchange', this._blur); document.removeEventListener('visibilitychange', this._hide); removeEventListener('deviceorientation', this._ori); }
   setScheme(s) { this.scheme = s; this.stick = [0, 0]; this.drag = [0, 0]; this._refresh(); }
   /** area：整個遊戲主區（拖曳用）；stickEl：搖桿外框（含 .knob 子節點）。 */
   attach(area, stickEl) {

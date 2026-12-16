@@ -30,6 +30,13 @@ global.localStorage = {
   assert.equal(store.getBest('race-0'), 15); assert.equal(store.getBest('race-0', true), 22);
   assert.equal(store.unlockedLevel(0, 'race'), 3);
   console.log('  ✓ 關燈／亮燈：解鎖共用，星數與成績分開，重設設定保留兩種紀錄');
+  store.setLast({ mode: 'escape', diff: 2, lightsOut: true });
+  assert.equal(store.get('stickSide'), 'left');
+  store.set('stickSide', 'right');
+  store.reset();
+  assert.deepEqual(store.get('last'), { mode: 'escape', diff: 2, lightsOut: true });
+  assert.equal(store.get('stickSide'), 'left');
+  console.log('  ✓ 闖關接續點：重設設定後保留，搖桿位置預設左手邊');
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;
