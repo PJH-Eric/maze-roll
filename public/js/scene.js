@@ -136,6 +136,28 @@ export class Scene3D {
     const gt = (this._ground(0, 1 - s.t / (H / 2))[1] - f.z) * k, gb = (this._ground(0, -1 + s.b / (H / 2))[1] - f.z) * k;
     return { x0: -gl, x1: m.w - gr, z0: -gt, z1: m.h - gb, pl: s.l >= s.r, pt: s.t >= s.b };
   }
+  /** 首關入場的全圖鏡頭：整張迷宮（含牆高）完整落在避開搖桿、按鈕、HUD 的安全區內且四邊留白，並置中於安全區。 */
+  _introFit(minD, pitch) {
+    const m = this.maze, W = this.canvas.clientWidth || 360, H = this.canvas.clientHeight || 640; if (!m) return null;
+    const cam = this.camera, sp = cam.position.clone(), sq = cam.quaternion.clone(), V = cam.position.constructor, mg = Math.max(14, Math.min(W, H) * 0.04);
+    const s = this._safeInsets(W, H), rl = Math.max(s.l, mg), rr = W - Math.max(s.r, mg), rt = Math.max(s.t, mg), rb = H - Math.max(s.b, mg);
+    const bbox = (x, z, D) => {
+      cam.position.set(x, 0.2 + D * Math.sin(pitch), z + D * Math.cos(pitch)); cam.lookAt(x, 0.1, z - 0.35); cam.updateMatrixWorld();
+      let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
+      [[0, 0], [m.w, 0], [m.w, m.h], [0, m.h]].forEach(([px, pz]) => [0, WALL_H].forEach((py) => { const v = new V(px, py, pz).project(cam), X = (v.x + 1) / 2 * W, Y = (1 - v.y) / 2 * H; l = Math.min(l, X); r = Math.max(r, X); t = Math.min(t, Y); b = Math.max(b, Y); }));
+      return { l, r, t, b };
+    };
+    let x = m.w / 2, z = m.h / 2, D = minD, lo = minD, hi = 80;
+    for (let it = 0; it < 4; it++) {
+      lo = minD; hi = 80; // 以目前置中位置二分搜尋剛好放得進安全區的距離
+      for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2, bb = bbox(x, z, mid); (bb.r - bb.l <= rr - rl && bb.b - bb.t <= rb - rt) ? (hi = mid) : (lo = mid); }
+      D = hi; const bb = bbox(x, z, D), dx = ((rl + rr) / 2 - (bb.l + bb.r) / 2), dz = ((rt + rb) / 2 - (bb.t + bb.b) / 2);
+      // 螢幕位移換算成地面位移（鏡頭往反方向移）
+      const g0 = this._ground(0, 0), g1 = this._ground(dx / (W / 2), -dz / (H / 2)); x -= g1[0] - g0[0]; z -= g1[1] - g0[1];
+    }
+    cam.position.copy(sp); cam.quaternion.copy(sq); cam.updateMatrixWorld();
+    return { D: Math.min(80, D), x, z };
+  }
   resize(w, h) {
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.aspect = w / h;
     if (this.darkTarget) { const size = this.renderer.getDrawingBufferSize(new THREE.Vector2()); this.darkTarget.setSize(size.x, size.y); }
@@ -576,8 +598,8 @@ export class Scene3D {
     // 首關入場：先看整張迷宮，再平順拉近到跟隨視角
     if (this.intro && this.camD != null) {
       this.intro.t += dt; const u0 = (this.intro.t - this.intro.delay) / this.intro.dur, u = u0 <= 0 ? 0 : u0 >= 1 ? 1 : u0 * u0 * (3 - 2 * u0);
-      if (this.intro.fit == null) { const lim = this._viewOffsets(); if (lim) this.intro.fit = Math.min(60, Math.max(this.camD, this.camD * Math.max((this.maze.w + 1.2) / (lim.r - lim.l), (this.maze.h + 1.2) / (lim.b - lim.t)))); }
-      if (this.intro.fit != null) { D = this.intro.fit + (D - this.intro.fit) * u; fx = this.maze.w / 2 + (fx - this.maze.w / 2) * u; fz = this.maze.h / 2 + (fz - this.maze.h / 2) * u; }
+      if (this.intro.fit == null) this.intro.fit = this._introFit(this.camD, pitch);
+      const F = this.intro.fit; if (F) { D = F.D + (D - F.D) * u; fx = F.x + (fx - F.x) * u; fz = F.z + (fz - F.z) * u; }
       if (u >= 1) this.intro = null;
     }
     this.camera.position.set(fx, 0.2 + D * Math.sin(pitch), fz + D * Math.cos(pitch));
