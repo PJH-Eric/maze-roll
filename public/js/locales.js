@@ -1,7 +1,7 @@
 // 英文字典（以繁中原文為鍵）。新增介面文字時，請同步在這裡補英文；tests/i18n.test.js 會檢查缺漏。
 window.MR_EN = {
- "迷宮滾球｜免費 3D 迷宮遊戲・單人闖關與多人競速": "Maze Roll | Free 3D Maze Game, Solo & Multiplayer",
- "滾動小球闖進 3D 木質迷宮！免費免下載，有同圖競速、搶星星、地板崩塌與逃出四種玩法，可挑戰電腦、每日迷宮或邀朋友線上同玩。": "Roll into a 3D wooden maze! Free, no download: Race, Star Grab, Floor Collapse and Escape. Challenge bots, try daily mazes or invite friends to play online.",
+ "迷宮滾球｜免費線上 3D 迷宮遊戲・單人闖關與多人競速": "Maze Roll | Free 3D Ball Maze Game and Online Races",
+ "用方向鍵或觸控搖桿操控小球，穿越 3D 木質迷宮。競速與逃出各有 5 種難度，每種 100 關。還能邀好友線上搶星星、挑戰地板崩塌，免費免下載。": "Guide a ball through a wooden maze with arrow keys or touch controls. Race and Escape each offer 100 levels per difficulty. Play Star Grab or Floor Collapse with friends.",
  "迷宮滾球｜免費線上 3D 迷宮闖關": "Maze Roll | Free Online 3D Maze Game",
  "免費線上 3D 木質迷宮滾球遊戲，挑戰競速、搶星星、地板崩塌與逃出四種玩法。闖關有五種難度，也能對戰電腦或與最多 4 人線上同玩，支援手機、平板和桌機。": "Roll through a 3D wooden maze in four modes: race, collect stars, survive collapsing floors, or escape. Play solo, challenge bots, or race online with up to four players on mobile, tablet, or desktop.",
  "遊戲結束": "Game Over",
@@ -38,7 +38,7 @@ window.MR_EN = {
  "關燈": "Lights out",
  "關燈挑戰・成績分開記錄": "Lights-out challenge · separate records",
  "放大小地圖": "Enlarge minimap",
- "3D 木質迷宮・滾動小球體驗四種玩法": "3D wooden maze · four ways to roll",
+ "3D 木質迷宮・競速、逃出、搶星星、地板崩塌": "Race, Escape, Star Grab and Floor Collapse",
  "3D 迷宮遊戲畫面": "3D maze game view",
  "限時依地圖級距與參賽人數增加；星星依面積增加，撿完提前結束": "Time limits increase with the map tier and player count; star count scales with map area, and the round ends early when all are collected",
  "1～7 位電腦・各自選難度": "1–7 bots · choose each difficulty",
@@ -338,8 +338,8 @@ window.MR_EN = {
 
 // 簡體中文文字對照表；玩家輸入內容保持原樣。
 window.MR_HANS = {
- "迷宮滾球｜免費 3D 迷宮遊戲・單人闖關與多人競速": "迷宫滚球｜免费 3D 迷宫游戏・单人闯关与多人竞速",
- "滾動小球闖進 3D 木質迷宮！免費免下載，有同圖競速、搶星星、地板崩塌與逃出四種玩法，可挑戰電腦、每日迷宮或邀朋友線上同玩。": "滚动小球闯进 3D 木质迷宫！免费免下载，有同图竞速、抢星星、地板崩塌与逃出四种玩法，可挑战电脑、每日迷宫或邀朋友线上同玩。",
+ "迷宮滾球｜免費線上 3D 迷宮遊戲・單人闖關與多人競速": "迷宫滚球｜免费在线 3D 迷宫游戏・单人闯关与多人竞速",
+ "用方向鍵或觸控搖桿操控小球，穿越 3D 木質迷宮。競速與逃出各有 5 種難度，每種 100 關。還能邀好友線上搶星星、挑戰地板崩塌，免費免下載。": "用方向键或触控摇杆操控小球，穿越 3D 木质迷宫。竞速与逃出各有 5 种难度，每种 100 关。还能邀好友在线抢星星、挑战地板崩塌，免费免下载。",
   "迷宮滾球｜免費線上 3D 迷宮闖關": "迷宫滚球｜免费线上 3D 迷宫闯关",
   "免費線上 3D 木質迷宮滾球遊戲，挑戰競速、搶星星、地板崩塌與逃出四種玩法。闖關有五種難度，也能對戰電腦或與最多 4 人線上同玩，支援手機、平板和桌機。": "免费线上 3D 木质迷宫滚球游戏，挑战竞速、抢星星、地板崩塌与逃出四种玩法。闯关有五种难度，也能对战电脑或与最多 4 人线上同玩，支持手机、平板和桌机。",
   "遊戲結束": "游戏结束",
@@ -376,7 +376,7 @@ window.MR_HANS = {
   "關燈": "关灯",
   "關燈挑戰・成績分開記錄": "关灯挑战・成绩分开记录",
   "放大小地圖": "放大小地图",
-  "3D 木質迷宮・滾動小球體驗四種玩法": "3D 木质迷宫・滚动小球体验四种玩法",
+  "3D 木質迷宮・競速、逃出、搶星星、地板崩塌": "3D 木质迷宫・竞速、逃出、抢星星、地板崩塌",
   "3D 迷宮遊戲畫面": "3D 迷宫游戏画面",
   "限時依地圖級距與參賽人數增加；星星依面積增加，撿完提前結束": "限时依地图级距与参赛人数增加；星星依面积增加，捡完提前结束",
   "1～7 位電腦・各自選難度": "1～7 位电脑・各自选难度",
@@ -687,6 +687,6 @@ window.MR_HANS = {
 (function (root) {
   if (root.I18N && typeof root.I18N.register === 'function') {
     root.I18N.register('en', root.MR_EN).register('zh-Hans', root.MR_HANS);
-    root.I18N.register('zh-Hant', { "迷宮滾球｜免費 3D 迷宮遊戲・單人闖關與多人競速": "迷宮滾球｜免費 3D 迷宮遊戲・單人闖關與多人競速", "滾動小球闖進 3D 木質迷宮！免費免下載，有同圖競速、搶星星、地板崩塌與逃出四種玩法，可挑戰電腦、每日迷宮或邀朋友線上同玩。": "滾動小球闖進 3D 木質迷宮！免費免下載，有同圖競速、搶星星、地板崩塌與逃出四種玩法，可挑戰電腦、每日迷宮或邀朋友線上同玩。" });
+    root.I18N.register('zh-Hant', { "迷宮滾球｜免費線上 3D 迷宮遊戲・單人闖關與多人競速": "迷宮滾球｜免費線上 3D 迷宮遊戲・單人闖關與多人競速", "用方向鍵或觸控搖桿操控小球，穿越 3D 木質迷宮。競速與逃出各有 5 種難度，每種 100 關。還能邀好友線上搶星星、挑戰地板崩塌，免費免下載。": "用方向鍵或觸控搖桿操控小球，穿越 3D 木質迷宮。競速與逃出各有 5 種難度，每種 100 關。還能邀好友線上搶星星、挑戰地板崩塌，免費免下載。" });
   }
 })(typeof window !== 'undefined' ? window : globalThis);

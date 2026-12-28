@@ -191,7 +191,7 @@ function homeScreen() {
     ScrollArea(h('div', { class: 'homeIn' },
       h('div', { class: 'logo', html: LOGO }),
       h('h1', { class: 'gameTitle', text: T('迷宮滾球') }),
-      h('p', { class: 'sub', text: T('3D 木質迷宮・滾動小球體驗四種玩法') }),
+      h('p', { class: 'sub', text: T('3D 木質迷宮・競速、逃出、搶星星、地板崩塌') }),
       h('div', { class: 'menu' },
         cont ? menuBtn('flag', T('繼續第 {n} 關', { n: cont.level }), cont.sub, () => startLocal({ kind: 'level', mode: cont.mode, diff: cont.diff, level: cont.level, lightsOut: cont.lightsOut, ais: [] }), 'primary') : null,
         menuBtn('flag', T('闖關模式'), T('競速／逃出・各 5 難度 × 100 關'), () => go('levels'), cont ? '' : 'primary'),
